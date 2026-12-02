@@ -1,0 +1,42 @@
+import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
+import { env } from './env';
+import { SCHEMA_SQL } from './schema';
+
+export const pool = new Pool({ connectionString: env.DATABASE_URL });
+
+pool.on('error', (err) => {
+  console.error('Unexpected error on idle PostgreSQL client', err);
+});
+
+/** Anything that can run a parameterized query: the Pool or a transaction client. */
+export interface Queryable {
+  query<R extends QueryResultRow = QueryResultRow>(
+    text: string,
+    values?: unknown[],
+  ): Promise<QueryResult<R>>;
+}
+
+export async function withTransaction<T>(
+  fn: (client: PoolClient) => Promise<T>,
+): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch (rollbackErr) {
+      console.error('ROLLBACK failed', rollbackErr);
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function initDb(): Promise<void> {
+  await pool.query(SCHEMA_SQL);
+}
