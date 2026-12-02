@@ -1,5 +1,6 @@
+import type { IncomingMessage, ServerResponse } from 'http';
 import app from './app';
-import { initDb, pool } from './config/db';
+import { ensureDbInitialized, initDb, pool } from './config/db';
 import { env } from './config/env';
 
 async function main(): Promise<void> {
@@ -19,7 +20,14 @@ async function main(): Promise<void> {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-main().catch((err) => {
-  console.error('Failed to start server', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  main().catch((err) => {
+    console.error('Failed to start server', err);
+    process.exit(1);
+  });
+}
+
+export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  await ensureDbInitialized();
+  app(req as Parameters<typeof app>[0], res as Parameters<typeof app>[1]);
+}

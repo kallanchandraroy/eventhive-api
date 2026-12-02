@@ -2,7 +2,13 @@ import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg
 import { env } from './env';
 import { SCHEMA_SQL } from './schema';
 
-export const pool = new Pool({ connectionString: env.DATABASE_URL });
+const isRemoteSsl =
+  env.DATABASE_URL.includes('supabase') || env.DATABASE_URL.includes('sslmode=require');
+
+export const pool = new Pool({
+  connectionString: env.DATABASE_URL,
+  ...(isRemoteSsl ? { max: 5, ssl: { rejectUnauthorized: false } } : {}),
+});
 
 pool.on('error', (err) => {
   console.error('Unexpected error on idle PostgreSQL client', err);
@@ -39,4 +45,16 @@ export async function withTransaction<T>(
 
 export async function initDb(): Promise<void> {
   await pool.query(SCHEMA_SQL);
+}
+
+let dbInitPromise: Promise<void> | null = null;
+
+export function ensureDbInitialized(): Promise<void> {
+  if (!dbInitPromise) {
+    dbInitPromise = initDb().catch((err) => {
+      dbInitPromise = null;
+      throw err;
+    });
+  }
+  return dbInitPromise;
 }
