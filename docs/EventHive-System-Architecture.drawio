@@ -1,0 +1,393 @@
+<mxfile host="65bd71144e">
+    <diagram id="sys-arch" name="1. System Architecture">
+        <mxGraphModel dx="2217" dy="1135" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="t1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=20;fontStyle=1;arcSize=12;" value="EventHive — Event &amp; Ticket Booking Platform | System Architecture" vertex="1">
+                    <mxGeometry height="55" width="1540" x="40" y="20" as="geometry"/>
+                </mxCell>
+                <mxCell id="t1_sub" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontSize=12;fontColor=#475569;fontStyle=1;" value="Node.js 22+ · TypeScript (Strict) · Express 5 · Native pg (Raw Parameterized SQL, No ORM) · PostgreSQL · Zod · JWT (HS256) · bcrypt" vertex="1">
+                    <mxGeometry height="24" width="1540" x="40" y="78" as="geometry"/>
+                </mxCell>
+                <mxCell id="grp_clients" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#1e40af;fontStyle=1;fontSize=13;rounded=1;startSize=28;" value="1. Clients Layer (HTTPS / JSON REST)" vertex="1">
+                    <mxGeometry height="520" width="230" x="40" y="115" as="geometry"/>
+                </mxCell>
+                <mxCell id="c_public" parent="grp_clients" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Public User&lt;/b&gt;&lt;br/&gt;• Browse Events&lt;br/&gt;• Search (?search=)&lt;br/&gt;• View Event Details&lt;br/&gt;• Signup / Login" vertex="1">
+                    <mxGeometry height="105" width="200" x="15" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="c_attendee" parent="grp_clients" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Attendee (Role: attendee)&lt;/b&gt;&lt;br/&gt;• JWT Bearer Token&lt;br/&gt;• Book Tickets&lt;br/&gt;• View Own Bookings&lt;br/&gt;• Cancel Own Booking" vertex="1">
+                    <mxGeometry height="105" width="200" x="15" y="175" as="geometry"/>
+                </mxCell>
+                <mxCell id="c_organizer" parent="grp_clients" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Organizer (Role: organizer)&lt;/b&gt;&lt;br/&gt;• JWT Bearer Token&lt;br/&gt;• Create / Update / Delete&lt;br/&gt;&amp;nbsp;&amp;nbsp;Own Events&lt;br/&gt;• Book Other Organizers&#39; Events" vertex="1">
+                    <mxGeometry height="110" width="200" x="15" y="305" as="geometry"/>
+                </mxCell>
+                <mxCell id="c_postman" parent="grp_clients" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#2563eb;fontSize=11;" value="&lt;b&gt;API Consumers&lt;/b&gt;&lt;br/&gt;Web / Mobile / Postman&lt;br/&gt;Base Path: /api/v1" vertex="1">
+                    <mxGeometry height="68" width="200" x="15" y="435" as="geometry"/>
+                </mxCell>
+                <mxCell id="grp_mw" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#ca8a04;fontColor=#854d0e;fontStyle=1;fontSize=13;rounded=1;startSize=28;" value="2. Express 5 Entry &amp; Middleware Pipeline (src/app.ts &amp; src/middleware/)" vertex="1">
+                    <mxGeometry height="520" width="270" x="310" y="115" as="geometry"/>
+                </mxCell>
+                <mxCell id="mw_json" parent="grp_mw" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#eab308;fontSize=11;" value="&lt;b&gt;1. express.json()&lt;/b&gt;&lt;br/&gt;Parses snake_case JSON body&lt;br/&gt;Invalid JSON → 400" vertex="1">
+                    <mxGeometry height="68" width="234" x="18" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="mw_auth" parent="grp_mw" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#eab308;fontSize=11;" value="&lt;b&gt;2. authenticate&lt;/b&gt; (auth.middleware.ts)&lt;br/&gt;Accepts Bearer &amp;lt;JWT&amp;gt; or &amp;lt;JWT&amp;gt;&lt;br/&gt;HS256 Verify → req.user = {id, role}&lt;br/&gt;Missing / Invalid → 401" vertex="1">
+                    <mxGeometry height="82" width="234" x="18" y="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="mw_rbac" parent="grp_mw" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#eab308;fontSize=11;" value="&lt;b&gt;3. authorize(...roles)&lt;/b&gt; (RBAC)&lt;br/&gt;Enforces role=&#39;organizer&#39; on&lt;br/&gt;Event CUD routes&lt;br/&gt;Wrong Role → 403" vertex="1">
+                    <mxGeometry height="78" width="234" x="18" y="230" as="geometry"/>
+                </mxCell>
+                <mxCell id="mw_zod" parent="grp_mw" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#eab308;fontSize=11;" value="&lt;b&gt;4. validate(ZodSchema)&lt;/b&gt;&lt;br/&gt;Validates body / params / query&lt;br/&gt;Formats field-level errors → 400" vertex="1">
+                    <mxGeometry height="72" width="234" x="18" y="325" as="geometry"/>
+                </mxCell>
+                <mxCell id="mw_err" parent="grp_mw" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontSize=11;" value="&lt;b&gt;5. Centralized Error Handling&lt;/b&gt;&lt;br/&gt;notFoundHandler (404) &amp;amp; errorHandler&lt;br/&gt;Maps AppError + PG codes (23505→409,&lt;br/&gt;23514/22P02→400) · No stack traces" vertex="1">
+                    <mxGeometry height="88" width="234" x="18" y="415" as="geometry"/>
+                </mxCell>
+                <mxCell id="grp_modules" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#166534;fontStyle=1;fontSize=13;rounded=1;startSize=28;" value="3. Feature-Based Layered Modules (Route → Controller → Service → Repository)" vertex="1">
+                    <mxGeometry height="520" width="530" x="620" y="115" as="geometry"/>
+                </mxCell>
+                <mxCell id="mod_auth" parent="grp_modules" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Auth Module (/api/v1/auth)&lt;/b&gt;&lt;br/&gt;• POST /signup (Public) — bcrypt(10), default role=&#39;attendee&#39;, 409 dup&lt;br/&gt;• POST /login (Public) — uniform 401 message, signs HS256 JWT (7d)&lt;br/&gt;&lt;i&gt;Files: auth.routes · auth.schema · auth.controller · auth.service · auth.repository&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="105" width="494" x="18" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="mod_event" parent="grp_modules" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Event Module (/api/v1/events)&lt;/b&gt;&lt;br/&gt;• POST / (Organizer) — organizer_id from JWT, available_seats = total_seats&lt;br/&gt;• GET /?search= (Public) — ILIKE escaped search on title/description, newest first&lt;br/&gt;• GET /:id (Public) — JOIN users for organizer {id, name, email}&lt;br/&gt;• PATCH /:id (Owner) — whitelisted SET columns, FOR UPDATE, seats ≥ sold&lt;br/&gt;• DELETE /:id (Owner) — FOR UPDATE, blocks if confirmed bookings &amp;gt; 0&lt;br/&gt;&lt;i&gt;Files: event.routes · event.schema · event.controller · event.service · event.repository&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="150" width="494" x="18" y="170" as="geometry"/>
+                </mxCell>
+                <mxCell id="mod_booking" parent="grp_modules" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Booking Module (/api/v1/bookings)&lt;/b&gt;&lt;br/&gt;• POST / (Authenticated) — Tx + Event FOR UPDATE, blocks organizer self-book (403),&lt;br/&gt;&amp;nbsp;&amp;nbsp;past event (400), insufficient seats (400); DB computes ROUND(price * tickets, 2)&lt;br/&gt;• GET / (Authenticated) — caller&#39;s bookings joined with event summary, newest first&lt;br/&gt;• PATCH /:id/cancel (Owner) — Lock order Event → Booking, blocks already cancelled&lt;br/&gt;&amp;nbsp;&amp;nbsp;(409) &amp;amp; started event (400); restores available_seats atomically&lt;br/&gt;&lt;i&gt;Files: booking.routes · booking.schema · booking.controller · booking.service · booking.repository&lt;/i&gt;" vertex="1">
+                    <mxGeometry height="162" width="494" x="18" y="340" as="geometry"/>
+                </mxCell>
+                <mxCell id="grp_db" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#9333ea;fontColor=#6b21a8;fontStyle=1;fontSize=13;rounded=1;startSize=28;" value="4. Persistence &amp; Concurrency Layer" vertex="1">
+                    <mxGeometry height="520" width="390" x="1190" y="115" as="geometry"/>
+                </mxCell>
+                <mxCell id="db_pool" parent="grp_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a855f7;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;pg.Pool &amp;amp; withTransaction()&lt;/b&gt; (src/config/db.ts)&lt;br/&gt;• Parameterized SQL ($1, $2...) everywhere&lt;br/&gt;• ACID BEGIN / COMMIT / ROLLBACK wrapper&lt;br/&gt;• Row-level lock: SELECT ... FOR UPDATE&lt;br/&gt;• Strict Lock Order: events → bookings (deadlock-free)" vertex="1">
+                    <mxGeometry height="115" width="354" x="18" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="db_init" parent="grp_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Startup Auto-DDL&lt;/b&gt; (initDb / schema.ts)&lt;br/&gt;• Executes idempotent CREATE TABLE IF NOT EXISTS&lt;br/&gt;• Creates 4 performance indexes on server boot" vertex="1">
+                    <mxGeometry height="75" width="354" x="18" y="178" as="geometry"/>
+                </mxCell>
+                <mxCell id="db_pg" parent="grp_db" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#ffffff;strokeColor=#7e22ce;fontSize=11;" value="&lt;b&gt;PostgreSQL Database (eventhive)&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;&lt;b&gt;users&lt;/b&gt; (UNIQUE email, role CHECK)&lt;br/&gt;&lt;b&gt;events&lt;/b&gt; (NUMERIC(10,2) price, 0 ≤ available ≤ total)&lt;br/&gt;&lt;b&gt;bookings&lt;/b&gt; (NUMERIC(20,2) total_price, status CHECK,&lt;br/&gt;ON DELETE CASCADE from events)" vertex="1">
+                    <mxGeometry height="225" width="314" x="38" y="275" as="geometry"/>
+                </mxCell>
+                <mxCell id="e6" edge="1" parent="grp_db" source="db_pool" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9333ea;strokeWidth=2;endArrow=block;endFill=1;" target="db_pg">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="378" y="102"/>
+                            <mxPoint x="378" y="388"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e7" edge="1" parent="grp_db" source="db_init" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9333ea;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;" target="db_pg">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="grp_infra" parent="1" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#475569;fontColor=#1e293b;fontStyle=1;fontSize=13;rounded=1;startSize=28;" value="5. Cross-Cutting Concerns, Security &amp; Deployment" vertex="1">
+                    <mxGeometry height="170" width="1540" x="40" y="665" as="geometry"/>
+                </mxCell>
+                <mxCell id="inf_sec" parent="grp_infra" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Security &amp;amp; Auth&lt;/b&gt;&lt;br/&gt;• bcrypt (10 salt rounds)&lt;br/&gt;• JWT HS256 ({id, role})&lt;br/&gt;• Check order on :id routes:&lt;br/&gt;&amp;nbsp;&amp;nbsp;401 → 403(role) → 400 → 404 → 403(owner)" vertex="1">
+                    <mxGeometry height="110" width="355" x="18" y="42" as="geometry"/>
+                </mxCell>
+                <mxCell id="inf_con" parent="grp_infra" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Concurrency &amp;amp; Financial Integrity&lt;/b&gt;&lt;br/&gt;• Row locking prevents overselling under parallel load&lt;br/&gt;• Exact NUMERIC arithmetic in PostgreSQL&lt;br/&gt;• Prices returned as formatted strings (&quot;1500.00&quot;)&lt;br/&gt;• Event price updates only affect future bookings" vertex="1">
+                    <mxGeometry height="110" width="365" x="398" y="42" as="geometry"/>
+                </mxCell>
+                <mxCell id="inf_cfg" parent="grp_infra" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Configuration &amp;amp; Lifecycle (server.ts / env.ts)&lt;/b&gt;&lt;br/&gt;• Fails fast on missing DATABASE_URL / JWT_SECRET&lt;br/&gt;• Runs initDb() before app.listen(PORT)&lt;br/&gt;• Graceful shutdown on SIGINT / SIGTERM:&lt;br/&gt;&amp;nbsp;&amp;nbsp;server.close() → pool.end() → exit(0)" vertex="1">
+                    <mxGeometry height="110" width="365" x="788" y="42" as="geometry"/>
+                </mxCell>
+                <mxCell id="inf_dep" parent="grp_infra" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;spacingLeft=10;fontSize=11;" value="&lt;b&gt;Deployment Topology&lt;/b&gt;&lt;br/&gt;• Local Dev: tsx watch + Local PostgreSQL&lt;br/&gt;• Prod Build: tsc → node dist/server.js&lt;br/&gt;• Cloud: Render Web Service + Managed PostgreSQL&lt;br/&gt;&amp;nbsp;&amp;nbsp;(Neon / Supabase / Aiven over SSL)" vertex="1">
+                    <mxGeometry height="110" width="344" x="1178" y="42" as="geometry"/>
+                </mxCell>
+                <mxCell id="e1" edge="1" parent="1" source="grp_clients" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2563eb;strokeWidth=2;endArrow=block;endFill=1;" target="grp_mw">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e2" edge="1" parent="1" source="grp_mw" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#ca8a04;strokeWidth=2;endArrow=block;endFill=1;" target="grp_modules">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e3" edge="1" parent="1" source="mod_auth" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;endArrow=block;endFill=1;" target="db_pool">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e4" edge="1" parent="1" source="mod_event" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;endArrow=block;endFill=1;" target="db_pool">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e5" edge="1" parent="1" source="mod_booking" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16a34a;strokeWidth=2;endArrow=block;endFill=1;" target="db_pool">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="process-flows" name="2. Full Process Flows">
+        <mxGraphModel dx="1600" dy="1050" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="pt1" value="EventHive — End-to-End Business Process &amp; Transaction Flows" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=20;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+                    <mxGeometry x="30" y="20" width="1580" height="50" as="geometry"/>
+                </mxCell>
+                <!-- Flow A: Auth -->
+                <mxCell id="fa_grp" value="Flow A: User Registration &amp; JWT Login (/api/v1/auth)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#eff6ff;strokeColor=#2563eb;fontColor=#1e40af;fontStyle=1;fontSize=13;rounded=1;startSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="30" y="90" width="1580" height="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa1" value="POST /auth/signup&#xa;{name, email, password, role?}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;fontSize=11;" vertex="1" parent="fa_grp">
+                    <mxGeometry x="20" y="48" width="200" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa2" value="Zod Validation&#xa;trim/lowercase email,&#xa;password 6-72 chars&#xa;Fail → 400" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;fontSize=11;" vertex="1" parent="fa_grp">
+                    <mxGeometry x="260" y="48" width="180" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa3" value="Duplicate Email Check&#xa;+ UNIQUE constraint&#xa;Exists → 409 Conflict" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;fontSize=11;" vertex="1" parent="fa_grp">
+                    <mxGeometry x="480" y="48" width="180" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa4" value="bcrypt.hash(10)&#xa;INSERT INTO users&#xa;role = role ?? &#39;attendee&#39;&#xa;→ 201 Created" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="fa_grp">
+                    <mxGeometry x="700" y="48" width="190" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa5" value="POST /auth/login&#xa;{email, password}&#xa;findByEmail + bcrypt.compare&#xa;Fail → 401 (uniform msg)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#3b82f6;fontSize=11;" vertex="1" parent="fa_grp">
+                    <mxGeometry x="945" y="48" width="230" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa6" value="jwt.sign({id, role},&#xa;JWT_SECRET, HS256, 7d)&#xa;→ 200 OK {token, user}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="fa_grp">
+                    <mxGeometry x="1225" y="48" width="220" height="70" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa_e1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#2563eb;" edge="1" parent="fa_grp" source="fa1" target="fa2">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa_e2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#2563eb;" edge="1" parent="fa_grp" source="fa2" target="fa3">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa_e3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#2563eb;" edge="1" parent="fa_grp" source="fa3" target="fa4">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa_e4" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#2563eb;dashed=1;" edge="1" parent="fa_grp" source="fa4" target="fa5">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fa_e5" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#2563eb;" edge="1" parent="fa_grp" source="fa5" target="fa6">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <!-- Flow B: Event Management -->
+                <mxCell id="fb_grp" value="Flow B: Organizer Event Lifecycle — Create, Browse/Search, Update, Delete (/api/v1/events)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#166534;fontStyle=1;fontSize=13;rounded=1;startSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="30" y="260" width="1580" height="225" as="geometry"/>
+                </mxCell>
+                <mxCell id="fb_create" value="&lt;b&gt;Create Event (POST /events)&lt;/b&gt;&lt;br/&gt;1. authenticate (401)&lt;br/&gt;2. authorize(&#39;organizer&#39;) (403)&lt;br/&gt;3. Zod validate (price ≤ 2 dec, seats &amp;gt; 0) (400)&lt;br/&gt;4. INSERT with organizer_id = req.user.id&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;available_seats = total_seats&lt;br/&gt;→ 201 Created" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="fb_grp">
+                    <mxGeometry x="20" y="45" width="350" height="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="fb_read" value="&lt;b&gt;Public Discovery (GET /events &amp;amp; /:id)&lt;/b&gt;&lt;br/&gt;• GET /events?search=term&lt;br/&gt;&amp;nbsp;&amp;nbsp;Escapes % _ \, runs ILIKE on title/description&lt;br/&gt;&amp;nbsp;&amp;nbsp;ORDER BY created_at DESC, id DESC → 200&lt;br/&gt;• GET /events/:id&lt;br/&gt;&amp;nbsp;&amp;nbsp;Validate positive int (400), JOIN users&lt;br/&gt;&amp;nbsp;&amp;nbsp;Not found → 404 | Found → 200 (+organizer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="fb_grp">
+                    <mxGeometry x="410" y="45" width="350" height="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="fb_patch" value="&lt;b&gt;Update Event (PATCH /events/:id)&lt;/b&gt;&lt;br/&gt;1. 401 → 403(role) → 400(id &amp;amp; ≥1 field)&lt;br/&gt;2. BEGIN Tx → SELECT event FOR UPDATE&lt;br/&gt;3. Not found (404) · Not owner (403)&lt;br/&gt;4. If total_seats sent: count confirmed sold;&lt;br/&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;available = new_total - sold (if &amp;lt; 0 → 400)&lt;br/&gt;5. Whitelisted dynamic UPDATE → COMMIT → 200" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="fb_grp">
+                    <mxGeometry x="800" y="45" width="370" height="160" as="geometry"/>
+                </mxCell>
+                <mxCell id="fb_del" value="&lt;b&gt;Delete Event (DELETE /events/:id)&lt;/b&gt;&lt;br/&gt;1. 401 → 403(role) → 400(id)&lt;br/&gt;2. BEGIN Tx → SELECT event FOR UPDATE&lt;br/&gt;3. Not found (404) · Not owner (403)&lt;br/&gt;4. Count confirmed bookings; if &amp;gt; 0 → 400&lt;br/&gt;5. DELETE event (cascades cancelled bookings)&lt;br/&gt;6. COMMIT → 200 {data: null}" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#22c55e;align=left;spacingLeft=10;fontSize=11;" vertex="1" parent="fb_grp">
+                    <mxGeometry x="1210" y="45" width="350" height="160" as="geometry"/>
+                </mxCell>
+                <!-- Flow C: Ticket Booking -->
+                <mxCell id="fc_grp" value="Flow C: Atomic Ticket Booking — Concurrency-Safe / No Overselling (POST /api/v1/bookings)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#ca8a04;fontColor=#854d0e;fontStyle=1;fontSize=13;rounded=1;startSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="30" y="505" width="1580" height="220" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc1" value="POST /bookings&#xa;{event_id, tickets_booked}&#xa;authenticate (401)&#xa;Zod positive ints (400)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#eab308;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="20" y="55" width="190" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc2" value="BEGIN Transaction&#xa;SELECT * FROM events&#xa;WHERE id = $1&#xa;FOR UPDATE (Row Lock)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;fontStyle=1;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="245" y="55" width="195" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc3" value="Rule 1: Exists?&#xa;No → ROLLBACK + 404&#xa;&#xa;Rule 2: Organizer = Caller?&#xa;Yes → ROLLBACK + 403" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="475" y="55" width="210" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc4" value="Rule 3: Event Date &gt; Now?&#xa;No → ROLLBACK + 400&#xa;&#xa;Rule 4: available_seats ≥ qty?&#xa;No → ROLLBACK + 400" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="720" y="55" width="225" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc5" value="INSERT INTO bookings&#xa;total_price =&#xa;ROUND(price * qty, 2)&#xa;status = &#39;confirmed&#39;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="980" y="55" width="190" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc6" value="UPDATE events SET&#xa;available_seats =&#xa;available_seats - qty&#xa;updated_at = NOW()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="1205" y="55" width="175" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc7" value="COMMIT Tx&#xa;Release Lock&#xa;→ 201 Created" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="1415" y="55" width="145" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_note" value="Concurrency Guarantee: Parallel requests targeting the same event serialize on the row lock (FOR UPDATE). Verified with 15 simultaneous requests on a 5-seat event → exactly 5 succeed and 10 receive 400." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fffbeb;strokeColor=#d97706;fontSize=11;fontStyle=2;" vertex="1" parent="fc_grp">
+                    <mxGeometry x="20" y="165" width="1540" height="36" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_e1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#ca8a04;" edge="1" parent="fc_grp" source="fc1" target="fc2">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_e2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#ca8a04;" edge="1" parent="fc_grp" source="fc2" target="fc3">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_e3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#ca8a04;" edge="1" parent="fc_grp" source="fc3" target="fc4">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_e4" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#16a34a;" edge="1" parent="fc_grp" source="fc4" target="fc5">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_e5" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#16a34a;" edge="1" parent="fc_grp" source="fc5" target="fc6">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fc_e6" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#16a34a;" edge="1" parent="fc_grp" source="fc6" target="fc7">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <!-- Flow D: Booking Cancellation -->
+                <mxCell id="fd_grp" value="Flow D: Deadlock-Free Booking Cancellation &amp; Seat Restoration (PATCH /api/v1/bookings/:id/cancel)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#9333ea;fontColor=#6b21a8;fontStyle=1;fontSize=13;rounded=1;startSize=28;" vertex="1" parent="1">
+                    <mxGeometry x="30" y="745" width="1580" height="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd1" value="PATCH /bookings/:id/cancel&#xa;authenticate (401)&#xa;Validate id param (400)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#a855f7;fontSize=11;" vertex="1" parent="fd_grp">
+                    <mxGeometry x="20" y="55" width="195" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd2" value="BEGIN Tx&#xa;Read booking preview&#xa;Not found → 404&#xa;Not owner → 403" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;fontSize=11;" vertex="1" parent="fd_grp">
+                    <mxGeometry x="255" y="55" width="195" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd3" value="Lock Order:&#xa;1. events FOR UPDATE&#xa;2. bookings FOR UPDATE&#xa;(Prevents Deadlocks)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f3e8ff;strokeColor=#9333ea;fontStyle=1;fontSize=11;" vertex="1" parent="fd_grp">
+                    <mxGeometry x="490" y="55" width="215" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd4" value="Already cancelled?&#xa;Yes → ROLLBACK + 409&#xa;&#xa;Event already started?&#xa;Yes → ROLLBACK + 400" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef2f2;strokeColor=#dc2626;fontSize=11;" vertex="1" parent="fd_grp">
+                    <mxGeometry x="745" y="55" width="215" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd5" value="UPDATE bookings SET&#xa;status = &#39;cancelled&#39;&#xa;&#xa;UPDATE events SET&#xa;available_seats += qty" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;fontSize=11;" vertex="1" parent="fd_grp">
+                    <mxGeometry x="1000" y="55" width="225" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd6" value="COMMIT Tx&#xa;Release Locks&#xa;→ 200 OK&#xa;(Updated Booking)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;fontStyle=1;fontSize=11;" vertex="1" parent="fd_grp">
+                    <mxGeometry x="1265" y="55" width="295" height="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd_e1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#9333ea;" edge="1" parent="fd_grp" source="fd1" target="fd2">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd_e2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#9333ea;" edge="1" parent="fd_grp" source="fd2" target="fd3">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd_e3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#9333ea;" edge="1" parent="fd_grp" source="fd3" target="fd4">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd_e4" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#16a34a;" edge="1" parent="fd_grp" source="fd4" target="fd5">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="fd_e5" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;endFill=1;strokeColor=#16a34a;" edge="1" parent="fd_grp" source="fd5" target="fd6">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="db-erd" name="3. Database ERD">
+        <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="et1" value="EventHive — PostgreSQL Entity-Relationship Diagram (src/config/schema.ts)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e293b;strokeColor=#0f172a;fontColor=#ffffff;fontSize=19;fontStyle=1;arcSize=12;" vertex="1" parent="1">
+                    <mxGeometry x="40" y="25" width="1280" height="50" as="geometry"/>
+                </mxCell>
+                <!-- users table -->
+                <mxCell id="tbl_users" value="users" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#dbeafe;strokeColor=#2563eb;fontColor=#1e3a8a;fontSize=14;" vertex="1" parent="1">
+                    <mxGeometry x="60" y="130" width="330" height="272" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_1" value="PK  id : SERIAL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;fontStyle=1;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="32" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_2" value="      name : VARCHAR(255) NOT NULL (non-blank)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="62" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_3" value="UQ  email : VARCHAR(255) NOT NULL UNIQUE" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="92" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_4" value="      password : TEXT NOT NULL (bcrypt hash)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="122" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_5" value="      role : VARCHAR(20) DEFAULT &#39;attendee&#39;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="152" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_6" value="      CHECK (role IN (&#39;attendee&#39;, &#39;organizer&#39;))" style="text;strokeColor=none;fillColor=#f8fafc;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontStyle=2;fontColor=#475569;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="182" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_7" value="      created_at : TIMESTAMPTZ DEFAULT NOW()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="212" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="u_8" value="      updated_at : TIMESTAMPTZ DEFAULT NOW()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_users">
+                    <mxGeometry y="242" width="330" height="30" as="geometry"/>
+                </mxCell>
+                <!-- events table -->
+                <mxCell id="tbl_events" value="events" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#dcfce7;strokeColor=#16a34a;fontColor=#14532d;fontSize=14;" vertex="1" parent="1">
+                    <mxGeometry x="495" y="110" width="360" height="422" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_1" value="PK  id : SERIAL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;fontStyle=1;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="32" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_2" value="      title : VARCHAR(255) NOT NULL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="62" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_3" value="      description : TEXT NOT NULL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="92" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_4" value="      category : VARCHAR(100) NOT NULL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="122" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_5" value="      date : TIMESTAMPTZ NOT NULL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="152" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_6" value="      location : VARCHAR(255) NOT NULL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="182" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_7" value="      total_seats : INTEGER NOT NULL CHECK (&gt; 0)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="212" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_8" value="      available_seats : INTEGER NOT NULL CHECK (≥ 0)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="242" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_9" value="      price : NUMERIC(10, 2) NOT NULL CHECK (≥ 0)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="272" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_10" value="FK  organizer_id : INTEGER → users(id)" style="text;strokeColor=none;fillColor=#fefce8;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;fontStyle=1;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="302" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_11" value="      CHECK (available_seats &lt;= total_seats)" style="text;strokeColor=none;fillColor=#f8fafc;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontStyle=2;fontColor=#475569;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="332" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_12" value="      created_at : TIMESTAMPTZ DEFAULT NOW()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="362" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="ev_13" value="      updated_at : TIMESTAMPTZ DEFAULT NOW()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_events">
+                    <mxGeometry y="392" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <!-- bookings table -->
+                <mxCell id="tbl_bookings" value="bookings" style="swimlane;fontStyle=1;childLayout=stackLayout;horizontal=1;startSize=32;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;fillColor=#f3e8ff;strokeColor=#9333ea;fontColor=#581c87;fontSize=14;" vertex="1" parent="1">
+                    <mxGeometry x="960" y="130" width="360" height="302" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_1" value="PK  id : SERIAL" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;fontStyle=1;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="32" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_2" value="FK  event_id : INTEGER → events(id) ON DELETE CASCADE" style="text;strokeColor=none;fillColor=#fefce8;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontStyle=1;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="62" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_3" value="FK  attendee_id : INTEGER → users(id)" style="text;strokeColor=none;fillColor=#fefce8;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;fontStyle=1;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="92" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_4" value="      tickets_booked : INTEGER NOT NULL CHECK (&gt; 0)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="122" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_5" value="      total_price : NUMERIC(20, 2) NOT NULL CHECK (≥ 0)" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="152" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_6" value="      status : VARCHAR(20) DEFAULT &#39;confirmed&#39;" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="182" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_7" value="      CHECK (status IN (&#39;confirmed&#39;, &#39;cancelled&#39;))" style="text;strokeColor=none;fillColor=#f8fafc;align=left;verticalAlign=middle;spacingLeft=10;fontSize=11;fontStyle=2;fontColor=#475569;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="212" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_8" value="      created_at : TIMESTAMPTZ DEFAULT NOW()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="242" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="bk_9" value="      updated_at : TIMESTAMPTZ DEFAULT NOW()" style="text;strokeColor=none;fillColor=#ffffff;align=left;verticalAlign=middle;spacingLeft=10;fontSize=12;" vertex="1" parent="tbl_bookings">
+                    <mxGeometry y="272" width="360" height="30" as="geometry"/>
+                </mxCell>
+                <!-- Indexes Box -->
+                <mxCell id="erd_idx" value="&lt;b&gt;Database Indexes&lt;/b&gt;&lt;br/&gt;• idx_events_created_at ON events (created_at DESC)&lt;br/&gt;• idx_events_organizer_id ON events (organizer_id)&lt;br/&gt;• idx_bookings_attendee_id ON bookings (attendee_id)&lt;br/&gt;• idx_bookings_event_status ON bookings (event_id, status)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#475569;align=left;spacingLeft=14;fontSize=12;" vertex="1" parent="1">
+                    <mxGeometry x="60" y="590" width="1260" height="115" as="geometry"/>
+                </mxCell>
+                <!-- ER Relationships -->
+                <mxCell id="rel_u_ev" value="1 : N (organizes)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#2563eb;strokeWidth=2;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="u_1" target="ev_10">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="rel_ev_bk" value="1 : N (ON DELETE CASCADE)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#16a34a;strokeWidth=2;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="ev_1" target="bk_2">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="rel_u_bk" value="1 : N (books as attendee)" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#9333ea;strokeWidth=2;startArrow=ERone;startFill=0;endArrow=ERmany;endFill=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="u_1" target="bk_3">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="225" y="555"/>
+                            <mxPoint x="1140" y="555"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
