@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "EventHive API",
+    "name": "EventHive Backend API",
     "description": "Complete Postman collection for testing EventHive API (Auth, Events, Bookings, and error/edge cases). Import this file into Postman and run requests in order — tokens and IDs are saved automatically via test scripts.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
