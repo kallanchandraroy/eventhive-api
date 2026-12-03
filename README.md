@@ -1,147 +1,219 @@
 # EventHive API
 
-Event & ticket booking backend: community events, seat-count inventory, and role-based event organization.
+REST API for an event and ticket booking platform built with Express, TypeScript, and PostgreSQL (`pg`). Organizers can create and manage events, and attendees can browse events, book tickets safely without overselling, and cancel bookings.
 
-- **Live deployment:** https://eventhive-api.onrender.com  <!-- TODO: replace with your URL -->
-- **GitHub repository:** https://github.com/yourusername/eventhive-api  <!-- TODO -->
-- **Interview video:** https://drive.google.com/...  <!-- TODO: add your public link -->
+## Links
 
-## Tech stack
+- **Live API:** `https://<your-project>.vercel.app` *(replace with your Vercel URL)*
+- **Repository:** https://github.com/kallanchandraroy/eventhive-api
+- **Interview Video:** `https://drive.google.com/...` *(replace with your public video link)*
 
-Node.js 22+ · TypeScript (strict) · Express 5 · PostgreSQL via native `pg` (Pool, raw parameterized SQL, no ORM) · bcrypt · jsonwebtoken · Zod
+## Tech Stack
 
-## Architecture
+- Node.js 22+ & TypeScript
+- Express 5
+- PostgreSQL with native `pg` (`pg.Pool` + parameterized SQL, no ORM)
+- Zod (request validation), `bcrypt` (password hashing), `jsonwebtoken` (JWT auth)
+- `tsup` (bundling), deployed on Vercel with Supabase PostgreSQL
 
-Feature-based modules with a layered flow: **route → controller → service → repository**.
+## Project Structure
 
-```
+```text
 src/
-├── app.ts / server.ts
-├── config/        env.ts, db.ts (Pool + withTransaction), schema.ts (DDL)
-├── middleware/    auth (authenticate / authorize), validate (Zod), error (centralized)
-├── types/         UserRole / AuthUser, Express Request augmentation (req.user)
-├── utils/         AppError, response helper, shared validators
+├── app.ts                  # Express app & route mounting
+├── server.ts               # Local server + Vercel serverless handler
+├── config/                 # env loader, pg Pool/transactions, SQL schema
+├── middleware/             # JWT auth, RBAC authorize, Zod validate, error handler
+├── types/                  # User roles & Express Request augmentation
+├── utils/                  # AppError, response helper, ID validator
 └── modules/
-    ├── auth/      route, controller, service, repository, schema
-    ├── event/
-    └── booking/
+    ├── auth/               # signup, login
+    ├── event/              # CRUD + search
+    └── booking/            # atomic book, list, cancel
 ```
 
-Design notes:
+Each module follows a simple layered flow: `routes -> controller -> service -> repository`.
 
-- **Parameterized SQL everywhere** (`$1, $2, ...`). The only dynamically built SQL is the `SET` list of `PATCH /events/:id`, whose column names come from a hard-coded whitelist; every value is a parameter.
-- **No overselling.** Booking, cancelling, updating and deleting an event run in a transaction that locks the event row (`SELECT ... FOR UPDATE`). Lock order is always event → booking, so flows cannot deadlock. Verified with 15 parallel bookings on a 5-seat event: exactly 5 succeed.
-- **Exact money.** Prices are `NUMERIC(10,2)`; `total_price` is computed by PostgreSQL (`ROUND(price * tickets, 2)`), and decimals come back as strings (`"1500.00"`) as the spec requires.
-- **DB-level integrity.** `CHECK`, `UNIQUE`, `NOT NULL` and FK constraints (e.g. `0 <= available_seats <= total_seats`, role/status enums, `ON DELETE CASCADE` from bookings to events).
-- **Centralized errors.** Every layer throws `AppError`; one 4-argument middleware formats responses. Stack traces and raw SQL errors are never exposed.
-- **Schema is created automatically** at start-up (`CREATE TABLE IF NOT EXISTS`), so there is no separate migration step.
-
-## Setup
+## Local Setup
 
 ```bash
+git clone https://github.com/kallanchandraroy/eventhive-api.git
+cd eventhive-api
 npm install
-cp .env.example .env        # then fill in the values
-npm run dev                 # tsx watch, http://localhost:5000
+cp .env.example .env
 ```
 
-Production:
+Update `.env` with your PostgreSQL connection string and JWT secret, then run:
 
 ```bash
-npm run build
-npm start
+npm run dev        # development (tsx watch on http://localhost:5000)
 ```
 
-Other scripts: `npm run typecheck`.
+Other scripts:
 
-### Environment variables (`.env.example`)
-
+```bash
+npm run typecheck  # TypeScript check
+npm run build      # bundle with tsup into dist/
+npm start          # run compiled dist/server.js
 ```
+
+Database tables (`users`, `events`, `bookings`) and indexes are created automatically on startup via `CREATE TABLE IF NOT EXISTS`.
+
+## Environment Variables (`.env.example`)
+
+```env
 PORT=5000
 DATABASE_URL=postgresql://user:password@host:5432/eventhive?sslmode=require
 JWT_SECRET=change_this_to_a_long_random_string
 JWT_EXPIRES_IN=7d
 ```
 
-### Deployment (Render + Neon/Supabase/Aiven)
+> **Vercel + Supabase note:** Use the Supabase **Session Pooler** URI (`aws-*-<region>.pooler.supabase.com:5432`) for `DATABASE_URL` and URL-encode any special characters in the password (`@` -> `%40`, `#` -> `%23`).
 
-1. Create a PostgreSQL database and copy its connection string into `DATABASE_URL`.
-2. Create a Render **Web Service** from the repo: build command `npm install && npm run build`, start command `npm start`.
-3. Set the four environment variables above. Tables are created on first boot.
+## API Conventions
 
-## Conventions
+- **Base URL:** `/api/v1`
+- **Auth header:** `Authorization: Bearer <token>` (raw `<token>` is also accepted)
+- **Success response:** `{ "success": true, "message": "...", "data": ... }`
+- **Error response:** `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }`
 
-- Base path: `/api/v1`. Request bodies use `snake_case`.
-- Protected endpoints accept `Authorization: Bearer <JWT>` **or** `Authorization: <JWT>`. JWT payload: `{ "id": <user id>, "role": "<role>" }`.
-- Success: `{ "success": true, "message": "...", "data": ... }`
-- Error: `{ "success": false, "message": "...", "errors": [{ "field": "...", "message": "..." }] }` (`errors` appears on validation failures).
-- Check order on `:id` endpoints: 401 (token) → 403 (role) → 400 (validation) → 404 (not found) → 403 (ownership).
+---
 
-## Endpoints
+## API Endpoints
 
-| # | Method | Path | Access |
-|---|--------|------|--------|
-| 1 | POST | `/api/v1/auth/signup` | Public |
-| 2 | POST | `/api/v1/auth/login` | Public |
-| 3 | POST | `/api/v1/events` | Organizer |
-| 4 | GET | `/api/v1/events?search=` | Public |
-| 5 | GET | `/api/v1/events/:id` | Public |
-| 6 | PATCH | `/api/v1/events/:id` | Organizer (owner) |
-| 7 | DELETE | `/api/v1/events/:id` | Organizer (owner) |
-| 8 | POST | `/api/v1/bookings` | Any authenticated user |
-| 9 | GET | `/api/v1/bookings` | Any authenticated user |
-| 10 | PATCH | `/api/v1/bookings/:id/cancel` | Booking owner |
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/signup` | Public | Register a new user |
+| `POST` | `/api/v1/auth/login` | Public | Login and get JWT |
+| `POST` | `/api/v1/events` | Organizer | Create an event |
+| `GET` | `/api/v1/events` | Public | List/search events (`?search=`) |
+| `GET` | `/api/v1/events/:id` | Public | Get event details with organizer info |
+| `PATCH` | `/api/v1/events/:id` | Organizer (owner) | Update own event |
+| `DELETE` | `/api/v1/events/:id` | Organizer (owner) | Delete own event (if no confirmed bookings) |
+| `POST` | `/api/v1/bookings` | Authenticated | Book tickets for an event |
+| `GET` | `/api/v1/bookings` | Authenticated | List caller's own bookings |
+| `PATCH` | `/api/v1/bookings/:id/cancel` | Booking owner | Cancel booking and restore seats |
 
-### 1. `POST /api/v1/auth/signup`
+---
 
-Body: `name`, `email`, `password` (min 6 chars), optional `role` (`attendee` | `organizer`, default `attendee`).
+### Auth
+
+#### `POST /api/v1/auth/signup`
+Register as `attendee` (default) or `organizer`.
 
 ```json
-{ "name": "Sarah Connor", "email": "sarah@eventhive.com", "password": "securePassword123", "role": "organizer" }
+{
+  "name": "Kallan Chandra Roy",
+  "email": "kallan@eventhive.com",
+  "password": "securePassword123",
+  "role": "organizer"
+}
+```
+- `201`: `{ id, name, email, role, created_at, updated_at }`
+- `400`: validation error · `409`: email already exists
+
+#### `POST /api/v1/auth/login`
+```json
+{
+  "email": "kallan@eventhive.com",
+  "password": "securePassword123"
+}
+```
+- `200`: `{ token, user: { id, name, email, role } }`
+- `400`: validation error · `401`: invalid credentials
+
+---
+
+### Events
+
+#### `POST /api/v1/events` *(Organizer)*
+```json
+{
+  "title": "Node.js Meetup",
+  "description": "Backend engineering talks and networking.",
+  "category": "Tech",
+  "date": "2026-12-20T18:00:00Z",
+  "location": "Dhaka",
+  "total_seats": 50,
+  "price": 500
+}
+```
+- `201`: created event (`available_seats` starts equal to `total_seats`)
+- `400`: validation error · `401`: unauthenticated · `403`: not an organizer
+
+#### `GET /api/v1/events`
+Optional query: `?search=keyword` (case-insensitive `ILIKE` match on `title` and `description`).
+- `200`: array of events sorted newest first
+
+#### `GET /api/v1/events/:id`
+- `200`: event object with `organizer: { id, name, email }`
+- `400`: invalid ID · `404`: event not found
+
+#### `PATCH /api/v1/events/:id` *(Organizer, owner only)*
+Send any subset of `title`, `description`, `category`, `date`, `location`, `total_seats`, `price`.
+If `total_seats` is updated, `available_seats` is recalculated against confirmed bookings inside a transaction (`400` if lower than tickets already sold).
+- `200`: updated event
+- `400` / `401` / `403` / `404`
+
+#### `DELETE /api/v1/events/:id` *(Organizer, owner only)*
+Blocked with `400` if the event still has any `confirmed` bookings; `cancelled` bookings are removed via cascade.
+- `200`: `data: null`
+- `400` / `401` / `403` / `404`
+
+---
+
+### Bookings
+
+#### `POST /api/v1/bookings` *(Authenticated)*
+```json
+{
+  "event_id": 1,
+  "tickets_booked": 2
+}
+```
+Runs inside a PostgreSQL transaction with `SELECT ... FOR UPDATE` on the event row to prevent overselling. Organizers cannot book their own events, and past events cannot be booked.
+- `201`: `{ id, event_id, attendee_id, tickets_booked, total_price, status, created_at, updated_at }`
+- `400`: past event / insufficient seats · `401` · `403`: own event · `404`: event not found
+
+#### `GET /api/v1/bookings` *(Authenticated)*
+- `200`: caller's bookings (newest first) with nested `event: { id, title, date, location }`
+
+#### `PATCH /api/v1/bookings/:id/cancel` *(Booking owner)*
+Marks the booking `cancelled` and returns `tickets_booked` back to `events.available_seats` in a transaction.
+- `200`: updated booking object
+- `400`: invalid ID / event already started · `401` · `403`: not owner · `404`: not found · `409`: already cancelled
+
+---
+
+## Quick API Testing Example (`curl`)
+
+You can import `postman/EventHive-API.postman_collection.json` into Postman, or test quickly from the terminal:
+
+```bash
+# 1. Signup as organizer
+curl -X POST http://localhost:5000/api/v1/auth/signup \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Kallan Chandra Roy","email":"kallan@eventhive.com","password":"securePassword123","role":"organizer"}'
+
+# 2. Login to get JWT token
+curl -X POST http://localhost:5000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"kallan@eventhive.com","password":"securePassword123"}'
+
+# 3. Create an event (replace <ORGANIZER_TOKEN>)
+curl -X POST http://localhost:5000/api/v1/events \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <ORGANIZER_TOKEN>" \
+  -d '{"title":"Dhaka Backend Meetup","description":"PostgreSQL and Express workshop","category":"Tech","date":"2026-12-25T15:00:00Z","location":"Dhaka","total_seats":40,"price":350}'
+
+# 4. Browse or search events
+curl "http://localhost:5000/api/v1/events?search=Backend"
 ```
 
-`201` → `data`: `{ id, name, email, role, created_at, updated_at }`. Errors: `400` validation, `409` email already registered.
+---
 
-### 2. `POST /api/v1/auth/login`
+## Interview Video
 
-Body: `{ "email", "password" }`. `200` → `data`: `{ token, user: { id, name, email, role } }`. Errors: `400` validation, `401` invalid email or password (same message for both).
-
-### 3. `POST /api/v1/events`
-
-Body: `title`, `description`, `category`, `date` (ISO 8601), `location`, `total_seats` (integer > 0), `price` (>= 0, max 2 decimals).
-`organizer_id` is taken from the token; `available_seats` starts equal to `total_seats`.
-`201` → event object. Errors: `400`, `401`, `403` (not an organizer).
-
-### 4. `GET /api/v1/events`
-
-Optional `search`: case-insensitive partial match (`ILIKE`) on title or description. Newest first. `200` → array of events (`[]` when empty).
-
-### 5. `GET /api/v1/events/:id`
-
-`200` → event object plus `organizer: { id, name, email }`. Errors: `400` invalid id, `404`.
-
-### 6. `PATCH /api/v1/events/:id`
-
-Any subset of `title`, `description`, `category`, `date`, `location`, `total_seats`, `price` (at least one). Only supplied fields change.
-When `total_seats` is sent: `available_seats = new_total_seats - confirmed_tickets_sold`; if negative → `400`. Price changes only affect future bookings.
-Errors: `400`, `401`, `403` (not the owner), `404`.
-
-### 7. `DELETE /api/v1/events/:id`
-
-`200` → `data: null`. `400` if the event has any `confirmed` booking; remaining `cancelled` bookings are removed by cascade. Errors: `401`, `403`, `404`.
-
-### 8. `POST /api/v1/bookings`
-
-Body: `{ "event_id": 1, "tickets_booked": 2 }`. Rules, in order: event exists (`404`) → caller is not the event's organizer (`403`) → event date not passed (`400`) → enough seats (`400`). Then `total_price = price * tickets_booked`, seats are decremented, booking is created as `confirmed`.
-`201` → `{ id, event_id, attendee_id, tickets_booked, total_price, status, created_at, updated_at }`.
-
-### 9. `GET /api/v1/bookings`
-
-Caller's own bookings, newest first. `200` → `[{ id, event: { id, title, date, location }, tickets_booked, total_price, status, created_at }]`.
-
-### 10. `PATCH /api/v1/bookings/:id/cancel`
-
-Rules, in order: booking exists (`404`) → belongs to caller (`403`) → not already cancelled (`409`) → event not started (`400`). Sets status `cancelled` and returns the tickets to `available_seats`. `200` → booking object. Invalid id → `400`.
-
-## Interview video
-
-Questions answered: _(fill in two)_ — link at the top of this README.
+Link at the top of this README. Topics covered:
+1. Role-Based Authorization (RBAC)
+2. Database Connection Pooling (`pg.Pool`)
